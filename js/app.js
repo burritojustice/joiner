@@ -4,7 +4,7 @@
 'use strict';
 
 // Bump on every release and add a matching section to CHANGELOG.md.
-const _BUILD_VERSION = 'v65';
+const _BUILD_VERSION = 'v66';
 
 const CONFIG = {
     // Boundaries and aliases come from sf-blocks (js/sfblocks.js): live, or the copies in data/.
@@ -1059,20 +1059,29 @@ function keyCandidates(meta, fc, normalize) {
     const loc = [];
     if (S.src.points) {
         const areas = areasForRows(S.layerId);
-        loc.push({ col: LOCATION, hits: areas.filter(a => a != null).length, filled: S.src.points.filter(Boolean).length });
+        loc.push({ col: LOCATION, hits: areas.filter(a => a != null).length, filled: S.src.points.filter(Boolean).length, distinct: new Set(areas.filter(a => a != null)).size });
     }
     // Location first on a tie: it doesn't depend on how names are spelled.
-    return [...loc, ...S.src.headers.filter(c => !(S.src.geomCols || []).includes(c)).map(col => {
+    const cands = [...loc, ...S.src.headers.filter(c => !(S.src.geomCols || []).includes(c)).map(col => {
         let hits = 0, filled = 0;
-        const rows = sampleRows(20000), scale = S.src.rows.length / rows.length;
+        const rows = sampleRows(20000), scale = S.src.rows.length / rows.length, seen = new Set();
         for (const row of rows) {
             const keys = JoinKit.rowKeys(row, col, normalize, delimFor(col, meta));
             if (!keys.length) continue;
             filled++;
-            if (keys.some(k => index.has(k))) hits++;
+            const got = keys.filter(k => index.has(k));
+            if (got.length) { hits++; got.forEach(k => seen.add(k)); }
         }
-        return scale > 1 ? { col, hits: Math.round(hits * scale), filled: Math.round(filled * scale), approx: true } : { col, hits, filled };
+        return scale > 1 ? { col, hits: Math.round(hits * scale), filled: Math.round(filled * scale), distinct: seen.size, approx: true } : { col, hits, filled, distinct: seen.size };
     })].sort((a, b) => b.hits - a.hits || (a.col === LOCATION ? -1 : b.col === LOCATION ? 1 : a.col.localeCompare(b.col)));
+    // v66: a column only beats the rows' own locations when it names areas about as widely. A code column like
+    // Bus Stops' accessibilitymask (1 or 2) matches supervisor districts 1 and 2 on nearly every row, edging past
+    // location by a few rows while putting everything in two districts. So with locations, a column that names
+    // fewer than half as many different areas, or wins by 2% or less, goes after location.
+    const l = cands.find(c => c.col === LOCATION);
+    if (l && l.hits && cands[0] !== l && (cands[0].distinct < l.distinct / 2 || cands[0].hits <= l.hits * 1.02))
+        cands.splice(cands.indexOf(l), 1), cands.unshift(l);
+    return cands;
 }
 
 // Which area set a column's name points to: ZIP, district, tract, or one of the neighborhood sets.

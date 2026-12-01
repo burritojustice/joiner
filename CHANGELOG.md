@@ -2,6 +2,10 @@
 
 Versions are numbered in merge order. The current one is `_BUILD_VERSION` at the top of `js/app.js`, shown in the top bar and logged to the console as `[joiner] vN`. Each version is tagged in git (`v1`, `v2`, …); from v5 on, the **Tag version** GitHub Action does this when the version changes on main.
 
+## v66
+
+- **Fixed: counting Bus Stops by supervisor district put every stop in District 1 or 2.** Joiner picked the stops' `accessibilitymask` column (1 or 2 on nearly every row) as district names, because it matched a few more rows than the stops' locations. Now a column has to name about as many different areas as the rows' locations do, and win by more than 2%, before Joiner uses it instead of the locations. The column menu still lets you choose any column.
+
 ## v65
 
 - **SF Layers can show the city's parcels and OpenStreetMap's paths and streets,** once sf-blocks lists them (burritojustice/sf-blocks#100). Parcels come with land use and residential type as chips, in Block Party's colors; OSM with kind (road, footpath, bike path, steps, sidewalk…), highway and surface. Joiner needed no change to list them; this version makes them behave:
