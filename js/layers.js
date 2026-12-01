@@ -282,7 +282,7 @@ const CityLayers = (() => {
     function ensure(l) {
         const sid = 'cl-' + l.id; if (map.getSource(sid)) return;
         const url = SFBlocks.url(l.path);
-        map.addSource(sid, l.format === 'pmtiles' ? { type: 'vector', url: 'pmtiles://' + url } : { type: 'geojson', data: url });
+        map.addSource(sid, { ...(l.format === 'pmtiles' ? { type: 'vector', url: 'pmtiles://' + url } : { type: 'geojson', data: url }), ...(l.attribution ? { attribution: l.attribution } : {}) });   // v65: OSM's credit in the map's corner
         const src = { source: sid, ...(l.format === 'pmtiles' ? { 'source-layer': l.layer || l.id } : {}), minzoom: l.from || 0 };
         if (l.draw === 'water') return ensureWater(l, sid, src);
         // over the areas, under the loaded rows and every label
@@ -554,7 +554,7 @@ const CityLayers = (() => {
         const tx = lon => Math.floor((lon + 180) / 360 * n2), ty = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n2); };
         const xs = [tx(h.minLon), tx(h.maxLon)], ys = [ty(h.maxLat), ty(h.minLat)];
         const jobs = []; for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++) jobs.push([x, y]);
-        const feats = [], seen = new Set(), idKey = ['id', 'treeid', 'blklot', 'permit_number'].find(k => l.fields && k in l.fields);
+        const feats = [], seen = new Set(), idKey = ['id', 'treeid', 'blklot', 'mapblklot', 'blocksweepid', 'permit_number'].find(k => l.fields && k in l.fields);
         let done = 0, next = 0;
         const worker = async () => { while (next < jobs.length) { const [x, y] = jobs[next++];
             const r = await pm.getZxy(z, x, y);

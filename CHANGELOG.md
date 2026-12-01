@@ -2,6 +2,13 @@
 
 Versions are numbered in merge order. The current one is `_BUILD_VERSION` at the top of `js/app.js`, shown in the top bar and logged to the console as `[joiner] vN`. Each version is tagged in git (`v1`, `v2`, …); from v5 on, the **Tag version** GitHub Action does this when the version changes on main.
 
+## v65
+
+- **SF Layers can show the city's parcels and OpenStreetMap's paths and streets,** once sf-blocks lists them (burritojustice/sf-blocks#100). Parcels come with land use and residential type as chips, in Block Party's colors; OSM with kind (road, footpath, bike path, steps, sidewalk…), highway and surface. Joiner needed no change to list them; this version makes them behave:
+  - Counting parcels counts each lot once, even where its outline crosses tiles (by `mapblklot`). Street sweeping (sf-blocks#99) is counted once per side of a block the same way.
+  - With OpenStreetMap shown, the map's corner credits "© OpenStreetMap contributors", as its license asks.
+- **New in SF Layers from sf-blocks, with no Joiner change:** Street sweeping (when sf-blocks#99 is merged), and WOF Macrohoods and Microhoods in the Neighborhood tab (sf-blocks#98).
+
 ## v64
 
 - **Phones no longer show the "Map your data" help card** in the left panel. Load data in the top bar has the same choices.
