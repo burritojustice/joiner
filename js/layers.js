@@ -50,7 +50,7 @@ const CityLayers = (() => {
 
     const geomsOf = l => [].concat(l.geometry || []).map(g => String(g).replace('Multi', ''));
     const kindOf = l => { const g = geomsOf(l); return g.includes('Polygon') ? 'Polygon' : g.includes('LineString') ? 'LineString' : 'Point'; };
-    const ids = l => ['fill', 'line', 'pt', 'sym', 'd1', 'd2', 'd3', 'd4'].map(k => `cl-${l.id}-${k}`);
+    const ids = l => ['fill', 'line', 'pt', 'sym', 'd1', 'd2', 'd3', 'd4', 'lab'].map(k => `cl-${l.id}-${k}`);
     const keyOff = new Set();   // shown, but turned off with its box in the map key (stays listed there)
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...on])); } catch (e) { } };
     const nameField = l => l.name || NAME_FIELDS.find(f => l.fields && f in l.fields) || null;
@@ -166,7 +166,7 @@ const CityLayers = (() => {
             }
         }
         // points: circles, or shapes (SDF icons that take any color) when drawn as shapes
-        if (map.getLayer(pt)) { map.setPaintProperty(pt, 'circle-color', color); map.setFilter(pt, shapes ? ['boolean', false] : keep(geomFilter(l, 'pt'))); }
+        if (map.getLayer(pt)) { map.setPaintProperty(pt, 'circle-color', l.draw === 'label' && !(c && c.as !== 'one') ? ['coalesce', ['get', 'color'], l.color] : color); map.setFilter(pt, shapes ? ['boolean', false] : keep(geomFilter(l, 'pt'))); }
         if (map.getLayer(sym)) {
             map.setFilter(sym, shapes ? keep(geomFilter(l, 'pt')) : ['boolean', false]);
             if (shapes) {
@@ -293,9 +293,17 @@ const CityLayers = (() => {
         map.addLayer({ id: line, type: 'line', ...src, filter: g.includes('Polygon') ? ['any', isLine, isPoly] : isLine,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': c, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, g.includes('Polygon') ? 0.8 : 1.4, 16, g.includes('Polygon') ? 1.6 : 3.5] } }, before);
+        // v67: draw 'label' (sf-blocks' RPP letters): a bigger dot in the feature's own "color", lettered with its name
+        const lab = l.draw === 'label';
         map.addLayer({ id: pt, type: 'circle', ...src, filter: isPt,
-            paint: { 'circle-color': c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.2, 14, 4, 17, 6.5],
+            paint: lab ? { 'circle-color': ['coalesce', ['get', 'color'], c], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 14, 6, 17, 10],
+                'circle-stroke-color': '#3a3f48', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0.4, 15, 0.9] }
+                : { 'circle-color': c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.2, 14, 4, 17, 6.5],
                 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 1.2] } }, before);
+        if (lab) map.addLayer({ id: `cl-${l.id}-lab`, type: 'symbol', ...src, minzoom: Math.max(13, l.from || 0), filter: isPt,
+            layout: { 'text-field': ['to-string', ['get', nameField(l) || 'name']], 'text-font': typeof CONFIG !== 'undefined' ? CONFIG.fonts.bold : ['Noto Sans Medium'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 13, 8, 17, 12], 'text-allow-overlap': true, 'text-ignore-placement': true },
+            paint: { 'text-color': '#1b1f27' } }, before);
         if (g.includes('LineString')) for (let k = 1; k < DASHES.length; k++)
             map.addLayer({ id: `cl-${l.id}-d${k}`, type: 'line', ...src, filter: ['boolean', false], layout: { 'line-cap': 'butt', 'line-join': 'round' },
                 paint: { 'line-color': c, 'line-opacity': 0.9, 'line-dasharray': DASHES[k], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 16, 3.5] } }, before);
