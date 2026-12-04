@@ -4,7 +4,7 @@
 'use strict';
 
 // Bump on every release and add a matching section to CHANGELOG.md.
-const _BUILD_VERSION = 'v67';
+const _BUILD_VERSION = 'v68';
 
 const CONFIG = {
     // Boundaries and aliases come from sf-blocks (js/sfblocks.js): live, or the copies in data/.
@@ -131,6 +131,7 @@ const store = {
 };
 
 const S = {
+    ownColor: store.get('ownColor', false),   // v68: draw areas in their own color property when they have one
     densityPref: {},      // layer id → true / false once the Density button is used (else automatic)
     densityShown: false,  // the areas are colored by the set's own field (population density)
     densityPal: 'magma', densityFlip: true,   // its palette (SEQ_PALETTES); flipped, so more people is darker
@@ -554,6 +555,18 @@ const rowRamp = () => rowRampPal().ramp;
 const ROW_CAT_SKIP = { blues: ['#2a78d6'], ylorrd: ['#eb6834', '#eda100', '#e34948'], rdylbu: ['#2a78d6', '#eb6834', '#eda100', '#e34948'] };
 const rowCategorical = () => CONFIG.categorical.filter(c => !(ROW_CAT_SKIP[S.palette] || []).includes(c));
 
+// v68: an area set (or uploaded polygons) whose features have a color property, e.g. sf-blocks' RPP areas
+// (SFMTA's colors). "Use their color property" in Format areas & map draws each area in it.
+function hasOwnColor() {
+    const fc = S.geo.get(S.layerId);
+    return !!fc && fc.features.some(f => typeof f.properties?.color === 'string' && /^(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i.test(f.properties.color.trim()));
+}
+const ownColorOn = () => S.ownColor && hasOwnColor();
+function syncOwnColor() {
+    const has = hasOwnColor();
+    $('own-color-row').hidden = !has;
+    $('own-color-check').checked = !!S.ownColor;
+}
 function applyPalette() {
     const p = pal();
     S.palDensity = densityOn();
@@ -561,8 +574,9 @@ function applyPalette() {
     map.setPaintProperty('bounds-hl', 'line-color', ['case', ['boolean', ['feature-state', 'selected'], false], p.pick || CONFIG.highlight, '#1E2340']);
     document.documentElement.style.setProperty('--pick', p.pick || CONFIG.highlight);
     document.documentElement.style.setProperty('--pick-wash', p.pickWash || '#E2F5EA');
-    map.setPaintProperty('bounds-fill', 'fill-color',
-        ['match', ['coalesce', ['feature-state', 'c'], -1], ...p.ramp.flatMap((c, i) => [i, c]), 'rgba(0,0,0,0)']);
+    const ramp = ['match', ['coalesce', ['feature-state', 'c'], -1], ...p.ramp.flatMap((c, i) => [i, c]), 'rgba(0,0,0,0)'];
+    // v68: areas with their own color property draw in it when "Use their color property" is on
+    map.setPaintProperty('bounds-fill', 'fill-color', ownColorOn() ? ['case', ['has', 'color'], ['to-color', ['get', 'color'], CONFIG.nodata], ramp] : ramp);
     // Rows: one contrasting color, or one per class when colored by a column (property _k).
     const rc = S.rowClasses;
     const colors = rc ? rc.colors : [rowColorNow()];
@@ -873,6 +887,7 @@ async function setLayer(id) {
     S.selectedId = null; S.hoverId = null; S.expanded = null; popup.remove();
     map.getSource('bounds').setData(fc);
     boundsKey = id + '|all|' + fc.features.length;
+    syncOwnColor(); applyPalette();
     // Sets beyond SF (Bay Area, uploads): show all of the set; coming back to SF, return to the city.
     const wasWide = S.wideView;
     S.wideView = !!(meta.regional || meta.uploaded);
@@ -3331,6 +3346,7 @@ function wireUI() {
         S.palette = b.dataset.palette; store.set('palette', S.palette);
         updateRowLayer(); paint(); renderList(); renderPaletteSeg(); renderFormatFeatures(); updateLabels();
     });
+    $('own-color-check').onchange = e => { S.ownColor = e.target.checked; store.set('ownColor', S.ownColor); applyPalette(); renderLegend(); };
     $('points-check').onchange = e => setFeaturesVisible(e.target.checked);
     $('empty-check').onchange = e => { S.hideEmpty = e.target.checked; store.set('hideEmpty', S.hideEmpty); recompute(); };
     // Table drawer

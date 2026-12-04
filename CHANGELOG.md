@@ -2,6 +2,9 @@
 
 Versions are numbered in merge order. The current one is `_BUILD_VERSION` at the top of `js/app.js`, shown in the top bar and logged to the console as `[joiner] vN`. Each version is tagged in git (`v1`, `v2`, …); from v5 on, the **Tag version** GitHub Action does this when the version changes on main.
 
+## v68
+- **Use their `color` property** (Format areas & map, under Area colors): when an area set or uploaded polygons have a `color` property, like sf-blocks' new residential permit areas (in SFMTA's map colors), each area can draw in its own color instead of the palette. Areas without one keep the palette. Shown only for sets that have colors; the choice is remembered.
+
 ## v67
 - SF Layers: a layer marked `draw: 'label'` in sf-blocks (the new residential permit area letters) draws each point as a dot in its own color (`color`) with its name written on it, from zoom 13. Picking categories still recolors the dots.
 
