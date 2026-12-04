@@ -2,6 +2,9 @@
 
 Versions are numbered in merge order. The current one is `_BUILD_VERSION` at the top of `js/app.js`, shown in the top bar and logged to the console as `[joiner] vN`. Each version is tagged in git (`v1`, `v2`, …); from v5 on, the **Tag version** GitHub Action does this when the version changes on main.
 
+## v67
+- SF Layers: a layer marked `draw: 'label'` in sf-blocks (the new residential permit area letters) draws each point as a dot in its own color (`color`) with its name written on it, from zoom 13. Picking categories still recolors the dots.
+
 ## v66
 
 - **Fixed: counting Bus Stops by supervisor district put every stop in District 1 or 2.** Joiner picked the stops' `accessibilitymask` column (1 or 2 on nearly every row) as district names, because it matched a few more rows than the stops' locations. Now a column has to name about as many different areas as the rows' locations do, and win by more than 2%, before Joiner uses it instead of the locations. The column menu still lets you choose any column.
