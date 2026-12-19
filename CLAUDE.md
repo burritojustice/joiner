@@ -91,6 +91,7 @@ The join logic lives in [burritojustice/maplibre](https://github.com/burritojust
 
 ## Rules John has set
 
+- **Data notes:** what we learn about a file format's, data source's or service's quirks goes in `DATA-NOTES.md` (numbered, each item saying what we do about it), in the same PR as the fix. City data quirks go in sf-blocks' DATA-NOTES files instead.
 - **Creek fix on every map:** hide Protomaps `water_stream`, and filter "Creek" and "Arroyo" names out of `water_river` and waterway labels.
 - **Tokens never go in the URL.** The Airtable token stays in sessionStorage for the tab. `?airtable=` carries the view link only.
 - **No contact fields:** don't request email, phone, mailing address, attachments or users from Airtable unless the user adds them back.
