@@ -2,6 +2,12 @@
 
 Versions are numbered in merge order. The current one is `_BUILD_VERSION` at the top of `js/app.js`, shown in the top bar and logged to the console as `[joiner] vN`. Each version is tagged in git (`v1`, `v2`, …); from v5 on, the **Tag version** GitHub Action does this when the version changes on main.
 
+## v69
+- **SF Layers has a Historic section** for the 1850s shoreline and water, the names on the 1853 chart, the Mission Bay marsh, and the new **1906 fire** layers from sf-blocks:
+  - **Burned in the fire after the 1906 earthquake**: the burned area.
+  - **Blocks burned in 1906**: today's assessor blocks colored all, most or part, with the share of each block inside the area.
+  - Both can be shown or counted like any other layer. Any later sf-blocks layer whose id starts with `shoreline`, `chart_` or `fire_`, or whose year is before 1950, lands there too.
+
 ## v68
 - **Use their `color` property** (Format areas & map, under Area colors): when an area set or uploaded polygons have a `color` property, like sf-blocks' new residential permit areas (in SFMTA's map colors), each area can draw in its own color instead of the palette. Areas without one keep the palette. Shown only for sets that have colors; the choice is remembered.
 
