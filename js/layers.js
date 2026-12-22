@@ -420,12 +420,15 @@ const CityLayers = (() => {
                 <span class="cl-meta">${esc(meta)}${l.page ? ` · <a href="${esc(l.page)}" target="_blank" rel="noopener" title="${esc(l.title || 'Source')}">source</a>` : ''}${styleToggle(l)}${waterPillHTML(l)}</span>
                 ${line}${openRows.has(l.id) ? catsHTML(l) : ''}</li>`;
         };
-        const group = (g, title, note) => { const ls = list.filter(l => l.group === g); return ls.length ? `<h4>${esc(title)}</h4>${note ? `<p class="cl-note">${esc(note)}</p>` : ''}<ul>${ls.map(row).join('')}</ul>` : ''; };
+        // v69: historic layers (the 1850s shoreline and water, the 1853 chart, the 1906 fire) get their own section
+        const hist = l => /^(shoreline|chart_|fire_)/.test(l.id) || (/^\d{4}$/.test(String(l.year || '')) && +l.year < 1950);
+        const group = (g, title, note) => { const ls = list.filter(l => g === 'hist' ? hist(l) : l.group === g && !hist(l)); return ls.length ? `<h4>${esc(title)}</h4>${note ? `<p class="cl-note">${esc(note)}</p>` : ''}<ul>${ls.map(row).join('')}</ul>` : ''; };
         const keep = pop.scrollTop;
         pop.innerHTML = `<div class="cl-head"><b>SF Layers</b><span class="cl-from">from ${esc(SFBlocks.describe())}</span></div>`
             + `<p class="cl-note">Show draws a layer over the areas. Count makes it the data, so the areas are colored by it.</p>`
             + group('city', 'City layers', '')
             + group('tiles', 'Big layers', 'Counting reads every feature from the tiles: a few seconds to a minute.')
+            + group('hist', 'Historic', '')
             + `<div class="cl-foot"><button type="button" class="btn small ghost" data-cl-none ${on.size ? '' : 'disabled'}>Turn all off</button>`
             + (list.some(l => l.units) && window.JoinerUnits ? `<span class="cl-units"><span class="cl-by">heights in</span><span class="cl-seg">${['ft', 'm'].map(u => `<button type="button" data-cl-unit="${u}" aria-pressed="${JoinerUnits.pref === u}">${u}</button>`).join('')}</span></span>` : '')
             + `</div>`;
